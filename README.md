@@ -5,47 +5,27 @@
 ![python](https://img.shields.io/badge/python-3.12-blue)
 [![weighted coverage](docs/coverage.svg)](docs/scorecard.md)
 
-**tripline replays recorded attack telemetry through Sigma detection rules on every pull request and fails the build when a rule that should fire does not.**
+Tripline tests Sigma detection rules against saved security logs. On a pull request, it checks whether the rules named in each scenario still match the events they are meant to detect. If an expected rule misses, the check fails and names the scenario and rule. The check uses a local Python evaluator and doesn't need a live system or a SIEM.
 
-![Left: a SigmaHQ rule matched 0 of 36 recorded setuid execve events, while the replacement rule in this repo matched the 2 chmod attack commands. Right: weighted coverage across 14 ATT&CK scenarios is 52% on unmodified SigmaHQ rules and 98% with the rules written in this repo.](docs/img/hero.png)
-
-Each ATT&CK technique in the repo has a scenario: the technique, the Sigma rules expected to fire, a fixture of recorded telemetry (auditd, Sysmon/Security/PowerShell, CloudTrail) and a weight. CI replays the fixture through the rules offline with a small Python evaluator and exits non-zero if an expected rule misses. It also reports prevalence-weighted coverage, false positives on a benign corpus and a sweep of generated command-line variants.
-
-The first thing it caught was in the SigmaHQ *Setuid and Setgid* rule. I recorded Atomic Red Team's T1548.001 setuid and setgid tests on a GitHub runner (36 `execve` events, two of them the `chmod u+xs` and `chmod g+xs` attack commands). The rule matched none of the 36, and a replacement rule written here matches both attack commands ([the case study](#case-study-setuid-and-setgid) has the details and what this does not show).
-
-| | |
-|---|---|
-| Scenarios | 14 ATT&CK techniques: 4 AWS (public replay), 3 Linux, 7 Windows (recorded on runners) |
-| Gate today | 13 of 14 scenarios pass (AWS 4/4, Linux 3/3, Windows 6/7). One Windows scenario is pending. |
-| Weighted coverage | 98% of weight points have a passing scenario (61 of 62). Only 52% (32 of 62, 8 scenarios) pass on unmodified SigmaHQ rules alone. The other 5 passing scenarios (29 points) need at least one rule I wrote. 45 of the 62 points follow a published ranking and 17 are hand-assigned ([weights](docs/weights.md)). |
-| False positives | 2 matches from 1 of 6 evaluated rules on a 675-event benign Linux corpus. The other 20 of 26 rules were not evaluated ([benign corpus](docs/benign-corpus.md)). |
-| Evasion sweep | 200 of 251 command-line variants of the three Linux attacks are caught by an expected rule ([robustness](docs/robustness.md)). |
-| Gaps found | SigmaHQ *Setuid and Setgid* matched none of the 36 recorded events ([F-001](docs/findings.md)). Three Windows rules missed their Atomic tests ([F-003](docs/findings.md)). |
-| Code | 212 tests, 91% coverage, ruff and mypy (strict) clean, ATT&CK v20 ([version notes](docs/attack-version.md)) |
-
-Try it (Python 3.12+, no SIEM, offline, about a second):
-
-```bash
-git clone https://github.com/samiali38183/tripline && cd tripline
-python -m venv .venv && . .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -e ".[dev]" && tripline replay --all    # exit 1 if an expected rule misses
-```
+- The [committed scorecard](docs/scorecard.md) records 13 passing scenarios and one pending. Linux and Windows logs were recorded on CI runners; the AWS examples come from public CloudTrail datasets. The 98% figure is 61 of 62 points under [this project's weights](docs/weights.md), not coverage of ATT&CK or a production environment.
+- The [gate proof](docs/gate-proof.md) shows a pull request where a rule passed the syntax check but stopped matching the saved events, turning CI red.
+- The [benign Linux corpus](docs/benign-corpus.md) documents two matches on one short recording of ordinary activity. It doesn't estimate a production false-positive rate.
 
 [![tripline coverage report](docs/img/report.png)](docs/report.html)
 
 The screenshot is `tripline report` run on the committed scorecard. It shows an ATT&CK-style matrix by tactic (ATT&CK v20 names), colored by pass, fail or pending, with each scenario's weight and per-rule hit counts, plus the benign-corpus and evasion tables. The report is one self-contained HTML file ([`docs/report.html`](docs/report.html)). [`pages.yml`](.github/workflows/pages.yml) rebuilds it and publishes it to GitHub Pages from `main`.
 
-Related tools: SigmaHQ's [regression tests](https://github.com/SigmaHQ/sigma/tree/master/regression_data) and [rsigma `backtest`](https://rsigma.io/cli/rule/backtest/) also replay samples against rules in CI. SCYTHE's [pipeline](https://scythe.io/sigma) runs Atomic tests against a live Splunk, and Splunk's [attack_data](https://github.com/splunk/attack_data) publishes recorded Atomic telemetry. tripline does not replace any of them. What I added is a small scenario layer (technique, expected rules, fixture and weight in one repo), an evaluator in plain Python that runs on a stock runner, an ATT&CK-weighted scorecard, and the findings I wrote up, such as the setuid gap. It evaluates rules with its own compiler instead of a real SIEM backend, and it covers 14 techniques ([comparison](docs/related-work.md)).
+See [related work](docs/related-work.md) for how Tripline compares with other rule-testing tools and telemetry collections.
 
 ## The problem
 
 Detection teams usually track how many rules they have and which ATT&CK techniques those rules are tagged with. Neither number says whether a rule still fires on the behavior it is named after, or how often it fires on normal work. Rules break quietly. A modifier gets edited, an upstream rule changes, a field name drifts, or the rule never matched the real command line in the first place. `sigma check` passes all of these.
 
-tripline treats a detection like code under test. A scenario (`scenarios/*.yaml`) names a technique, how it is emulated, which Sigma rules must fire, and a prevalence weight. Recorded telemetry from the emulation is committed as a fixture. CI replays the fixture through the rules and exits non-zero if an expected rule misses. Separately, every rule is replayed over a benign corpus and over generated variants of the attack commands, and the counts go in the scorecard.
+Each scenario (`scenarios/*.yaml`) names a technique, its expected rules, and a weight. CI checks the expected matches against the committed fixture. The scorecard also reports separate checks on ordinary Linux activity and on generated inputs for three Linux scenarios. Those checks don't affect the gate.
 
 ## Current results
 
-Everything below was produced by the commands in [Quick start](#quick-start) (see [Status](#status) for dates).
+These results describe the committed fixtures and scorecard (see [Status](#status) for dates), not fresh runs of the recording workflows.
 
 | Plane | Telemetry | Scenarios passing | Where the fixtures come from |
 |---|---|---|---|
