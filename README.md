@@ -256,7 +256,7 @@ The full text is in [`docs/limitations.md`](docs/limitations.md). The short vers
 
 Not done yet:
 
-- T1027 (and a download-cradle atomic for T1059.001) on recorded telemetry.
+- T1027: the existing capture produced no expected match; it does not count as a replay pass. T1059.001: the passing fixture covers the encoded command only.
 - Benign corpora for Windows and AWS, and a larger, longer Linux corpus.
 - Evasion variants for the Windows and cloud scenarios.
 - A parity test against a real backend (OpenSearch) for the Python evaluator.
