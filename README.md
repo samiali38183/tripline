@@ -1,9 +1,6 @@
 # tripline
 
 [![ci](https://github.com/samiali38183/tripline/actions/workflows/ci.yml/badge.svg)](https://github.com/samiali38183/tripline/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![python](https://img.shields.io/badge/python-3.12-blue)
-[![weighted coverage](docs/coverage.svg)](docs/scorecard.md)
 
 Tripline tests Sigma detection rules against saved security logs. On a pull request, it checks whether the rules named in each scenario still match the events they are meant to detect. If an expected rule misses, the check fails and names the scenario and rule. The check uses a local Python evaluator and doesn't need a live system or a SIEM.
 
