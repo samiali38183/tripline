@@ -245,7 +245,9 @@ The full text is in [`docs/limitations.md`](docs/limitations.md). The short vers
 
 ## Status
 
-- Results above were re-run on 2026-11-14 at tripline 0.3.0.
+- **Offline replay:** The [CI badge](https://github.com/samiali38183/tripline/actions/workflows/ci.yml) tracks tests against committed fixtures. It does not verify that new telemetry can still be captured.
+- **Fresh telemetry capture:** Check the separate [Linux](https://github.com/samiali38183/tripline/actions/workflows/emulate-linux.yml) and [Windows](https://github.com/samiali38183/tripline/actions/workflows/emulate-windows.yml) workflows for current recording status. A failed recording does not replace the committed fixtures.
+- The published results above were re-run on 2026-11-14 at tripline 0.3.0.
 - The SigmaHQ *Setuid and Setgid* rule logic was compared with SigmaHQ release r2026-07-01 on 2026-11-14.
 - The weight ranking was checked against Red Canary's public 2026 top 10 chart on 2026-11-11.
 
