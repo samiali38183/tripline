@@ -98,7 +98,7 @@ flowchart LR
 
 ```mermaid
 sequenceDiagram
-    participant WF as emulate-linux.yml (ubuntu-latest)
+    participant WF as emulate-linux.yml (ubuntu-24.04)
     participant AD as auditd
     participant AT as Invoke-AtomicTest
     participant CO as tripline linux collect
